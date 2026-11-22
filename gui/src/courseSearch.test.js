@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchCourses, getInstructors } from "./courseSearch.js";
+import { searchCourses, getInstructors, moreMatches, MAX_SUGGESTIONS, MORE_STEP } from "./courseSearch.js";
+import { readFileSync } from "node:fs";
 
 const sec = (instructor) => ({ sections: { lectures: [{ instructor }] } });
 const catalog = {
@@ -52,4 +53,26 @@ test("if every match is already added, it isn't 'not found'", () => {
 test("getInstructors skips TBD and dedupes", () => {
   assert.deepEqual(getInstructors({ sections: { a: [{ instructor: "X" }, { instructor: "X" }], b: [{ instructor: "TBD" }] } }), ["X"]);
   assert.deepEqual(getInstructors(undefined), []);
+});
+
+// "… and 1156 more matches. Keep typing" left no way to see them but typing.
+// The line now has a button that shows the next batch.
+test("more matches can be shown, a batch at a time", () => {
+  assert.equal(moreMatches(0), null);
+  assert.deepEqual(moreMatches(1156), { text: "… and 1156 more matches.", button: `Show ${MORE_STEP} more` });
+  assert.deepEqual(moreMatches(4), { text: "… and 4 more matches.", button: "Show 4 more" });
+  assert.deepEqual(moreMatches(1), { text: "… and 1 more match.", button: "Show 1 more" });
+  const first = searchCourses(catalog, "writ");
+  const next = searchCourses(catalog, "writ", [], MAX_SUGGESTIONS + MORE_STEP);
+  assert.deepEqual(next.shown.slice(0, first.shown.length), first.shown); // the first batch stays put
+  assert.equal(next.shown.length, 12);
+  assert.equal(next.more, 0);
+});
+
+test("the dropdown wires the button up, starts over on a new search, and scrolls", () => {
+  const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
+  assert.match(app, /searchCourses\(catalog, query, expanded, searchLimit\)/);
+  assert.match(app, /onClick=\{\(\) => setSearchLimit\(\(n\) => n \+ MORE_STEP\)\}/);
+  assert.match(app, /onChange=\{\(e\) => \{ setQuery\(e\.target\.value\); setSearchLimit\(MAX_SUGGESTIONS\); \}\}/);
+  assert.match(app, /maxHeight: 440, overflowY: "auto"/);
 });

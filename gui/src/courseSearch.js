@@ -2,6 +2,18 @@
 // the dropdown can show, and whether to say "nothing found".
 
 export const MAX_SUGGESTIONS = 8;
+// How many more courses "Show more" adds to the dropdown at a time.
+export const MORE_STEP = 20;
+
+// The dropdown's last line when there are more matches than it shows: the
+// count, and the button that shows the next batch.
+export function moreMatches(more) {
+  if (more <= 0) return null;
+  return {
+    text: `… and ${more} more ${more === 1 ? "match" : "matches"}.`,
+    button: `Show ${Math.min(more, MORE_STEP)} more`,
+  };
+}
 
 // Every unique instructor name for a course, skipping TBD.
 export function getInstructors(entry) {

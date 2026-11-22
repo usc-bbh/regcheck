@@ -13,7 +13,7 @@ import { resultSummary, isLowUnits, lowUnitsMessage } from "./resultSummary";
 import { INITIAL_STARS, hasUsableReport, withoutReport, canValidate as validateAllowed, reportHint, SKIPPED_CHECKS } from "./validateGate";
 import { C, HEAD, BODY, SHADOW, eyebrow, card, primaryButton, secondaryButton } from "./theme";
 import { EMPTY_REPORT } from "./emptyReport";
-import { searchCourses, getInstructors } from "./courseSearch";
+import { searchCourses, getInstructors, moreMatches, MAX_SUGGESTIONS, MORE_STEP } from "./courseSearch";
 import { VALIDATOR_ASSETS } from "./validatorAssets";
 
 // ─────────────────────────────────────────────────────────────
@@ -393,7 +393,10 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
-  const search = useMemo(() => searchCourses(catalog, query, expanded), [query, expanded, catalog]);
+  // How many matches the dropdown shows; "Show more" raises it, a new search resets it.
+  const [searchLimit, setSearchLimit] = useState(MAX_SUGGESTIONS);
+  const search = useMemo(() => searchCourses(catalog, query, expanded, searchLimit), [query, expanded, catalog, searchLimit]);
+  const more = moreMatches(search.more);
   const suggestions = search.shown;
   const showSearchNote = search.notFound || search.allAdded;
 
@@ -651,11 +654,11 @@ export default function App() {
           {/* LEFT — pick courses + sections */}
           <div>
             <div data-tour="search" style={{ position: "relative", marginBottom: 18 }}>
-              <input value={query} onChange={(e) => setQuery(e.target.value)}
+              <input value={query} onChange={(e) => { setQuery(e.target.value); setSearchLimit(MAX_SUGGESTIONS); }}
                 placeholder="Add a course…"
                 style={{ width: "100%", background: "#fff", border: "1px solid rgba(0,0,0,0.15)", borderRadius: 10, padding: "13px 16px", color: C.ink, fontSize: 14, fontFamily: "inherit", boxShadow: SHADOW, transition: "border-color .15s ease, box-shadow .15s ease" }} />
               {(suggestions.length > 0 || showSearchNote) && (
-                <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1px solid rgba(0,0,0,0.15)", borderRadius: 10, marginTop: 6, zIndex: 20, overflow: "hidden", boxShadow: "0 14px 34px rgba(0,0,0,0.16)" }}>
+                <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "#fff", border: "1px solid rgba(0,0,0,0.15)", borderRadius: 10, marginTop: 6, zIndex: 20, maxHeight: 440, overflowY: "auto", boxShadow: "0 14px 34px rgba(0,0,0,0.16)" }}>
                   {suggestions.map((c) => {
                     const entry = catalog[c];
                     const instructors = entry ? getInstructors(entry) : [];
@@ -685,9 +688,13 @@ export default function App() {
                       </button>
                     );
                   })}
-                  {search.more > 0 && (
-                    <div style={{ padding: "9px 14px", fontSize: 12, color: C.muted, background: "rgba(0,0,0,0.02)" }}>
-                      … and {search.more} more {search.more === 1 ? "match" : "matches"}. Keep typing to narrow it down.
+                  {more && (
+                    <div style={{ padding: "9px 14px", fontSize: 12, color: C.muted, background: "#FAFAF9", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", position: "sticky", bottom: 0, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+                      <span style={{ flex: 1, minWidth: 160 }}>{more.text} Keep typing to narrow it down.</span>
+                      <button onClick={() => setSearchLimit((n) => n + MORE_STEP)} className="outline-btn"
+                        style={{ ...secondaryButton, padding: "4px 12px", fontSize: 12 }}>
+                        {more.button}
+                      </button>
                     </div>
                   )}
                   {search.notFound && (
