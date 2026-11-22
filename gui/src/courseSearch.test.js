@@ -59,9 +59,8 @@ test("getInstructors skips TBD and dedupes", () => {
 // The line now has a button that shows the next batch.
 test("more matches can be shown, a batch at a time", () => {
   assert.equal(moreMatches(0), null);
-  assert.deepEqual(moreMatches(1156), { text: "… and 1156 more matches.", button: `Show ${MORE_STEP} more` });
-  assert.deepEqual(moreMatches(4), { text: "… and 4 more matches.", button: "Show 4 more" });
-  assert.deepEqual(moreMatches(1), { text: "… and 1 more match.", button: "Show 1 more" });
+  assert.equal(moreMatches(1156), `Show ${MORE_STEP} more`);
+  assert.equal(moreMatches(4), "Show 4 more");
   const first = searchCourses(catalog, "writ");
   const next = searchCourses(catalog, "writ", [], MAX_SUGGESTIONS + MORE_STEP);
   assert.deepEqual(next.shown.slice(0, first.shown.length), first.shown); // the first batch stays put
@@ -75,4 +74,38 @@ test("the dropdown wires the button up, starts over on a new search, and scrolls
   assert.match(app, /onClick=\{\(\) => setSearchLimit\(\(n\) => n \+ MORE_STEP\)\}/);
   assert.match(app, /onChange=\{\(e\) => \{ setQuery\(e\.target\.value\); setSearchLimit\(MAX_SUGGESTIONS\); \}\}/);
   assert.match(app, /maxHeight: 440, overflowY: "auto"/);
+});
+
+// "… and 1116 more matches. Keep typing to narrow it down." is gone; the
+// button is the whole line.
+test("the dropdown's last line is just the button", () => {
+  const app = readFileSync(new URL("./App.jsx", import.meta.url), "utf8");
+  assert.doesNotMatch(app, /more matches|Keep typing to narrow it down/);
+  assert.match(app, />\s*\{more\}\s*<\/button>/);
+});
+
+// Searching "IR" listed ACMD, ACCT, ... courses whose descriptions contain
+// "their" or "required", and no IR course in the first 8.
+test("a subject search lists that subject's courses first", () => {
+  const real = JSON.parse(readFileSync(new URL("../public/catalog.json", import.meta.url), "utf8"));
+  const ir = searchCourses(real, "IR");
+  assert.deepEqual(ir.shown, ["IR 101", "IR 210", "IR 211", "IR 213", "IR 303", "IR 304", "IR 305", "IR 306"]);
+  const all = searchCourses(real, "ir", [], 100000).shown;
+  const irCount = Object.keys(real).filter((c) => c.startsWith("IR ")).length;
+  assert.ok(all.slice(0, irCount).every((c) => c.startsWith("IR ")), "every IR course before anything else");
+  assert.ok(all.indexOf("IRAN 150") < all.indexOf("POIR 534"), "code starts with it, then contains it");
+  assert.ok(searchCourses(real, "csci").shown.every((c) => c.startsWith("CSCI ")));
+  assert.equal(searchCourses(real, "csci 104").shown[0], "CSCI 104");
+  assert.equal(searchCourses(real, "ira").shown[0], "IRAN 150");
+});
+
+test("code matches beat description matches, then instructor matches", () => {
+  const cat = {
+    "ACCT 100": { description: "Their first course", ...sec("TBD") },
+    "POIR 500": { description: "Politics", ...sec("TBD") },
+    "IR 300": { description: "Relations", ...sec("TBD") },
+    "IR 30": { description: "Relations", ...sec("TBD") },
+    "ZOO 1": { description: "Animals", ...sec("Irma Diaz") },
+  };
+  assert.deepEqual(searchCourses(cat, "ir").shown, ["IR 30", "IR 300", "POIR 500", "ACCT 100", "ZOO 1"]);
 });

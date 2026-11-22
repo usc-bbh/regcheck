@@ -689,11 +689,10 @@ export default function App() {
                     );
                   })}
                   {more && (
-                    <div style={{ padding: "9px 14px", fontSize: 12, color: C.muted, background: "#FAFAF9", display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", position: "sticky", bottom: 0, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
-                      <span style={{ flex: 1, minWidth: 160 }}>{more.text} Keep typing to narrow it down.</span>
+                    <div style={{ padding: "9px 14px", fontSize: 12, color: C.muted, background: "#FAFAF9", display: "flex", justifyContent: "center", position: "sticky", bottom: 0, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
                       <button onClick={() => setSearchLimit((n) => n + MORE_STEP)} className="outline-btn"
                         style={{ ...secondaryButton, padding: "4px 12px", fontSize: 12 }}>
-                        {more.button}
+                        {more}
                       </button>
                     </div>
                   )}
