@@ -1,7 +1,7 @@
-# RegCheck (next-sem-validator)
+# RegCheck
 
 Pick sections for next semester, upload a STARS report, and check the schedule
-before registering. Live at https://usc-bbh.github.io/next-sem-validator/.
+before registering. Live at https://usc-bbh.github.io/regcheck/.
 
 Everything runs in the student's browser: the STARS PDF is parsed client-side
 and the Python validator runs through Pyodide. No report is sent to a server.
